@@ -1,0 +1,9 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# SecretFlow 1.13 retains the federated-learning simulation module.
+secretflow==1.13.0b0
+numpy<2
+matplotlib>=3.7,<4
+torch==2.7.0+cpu
+torchvision==0.22.0+cpu
+torchaudio==2.7.0+cpu

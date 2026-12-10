@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+.venv/
+data/
+logs/
+results/checkpoints/
+
+# Office temporary lock files
+~$*

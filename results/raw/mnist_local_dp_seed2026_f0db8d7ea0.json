@@ -1,0 +1,18 @@
+{
+  "dataset": "mnist",
+  "method": "local_dp",
+  "clients": 2,
+  "rounds": 5,
+  "local_epochs": 1,
+  "batch_size": 256,
+  "learning_rate": 0.01,
+  "clip_norm": 0.0001,
+  "epsilon": 5.0,
+  "delta": 1e-05,
+  "seed": 2026,
+  "device": "cpu",
+  "data_dir": "/root/data/dp-fl",
+  "output_dir": "/mnt/d/privacy-computing/results",
+  "run_id": "f0db8d7ea0",
+  "started_at_utc": "2026-12-10T02:48:17.185263+00:00"
+}
