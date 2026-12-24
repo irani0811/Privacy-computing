@@ -7,3 +7,10 @@ results/checkpoints/
 
 # Office temporary lock files
 ~$*
+results/heads/checkpoints/
+results/cnn_control/checkpoints/
+
+results/reproduction/
+results/cnn_reproduction/
+results/test_head/
+results/test_cnn/

@@ -1,0 +1,18 @@
+{
+  "dataset": "cifar10",
+  "method": "global_dp",
+  "clients": 10,
+  "rounds": 10,
+  "local_epochs": 1,
+  "batch_size": 256,
+  "learning_rate": 0.03,
+  "clip_norm": 0.002,
+  "epsilon": 5.0,
+  "delta": 1e-05,
+  "seed": 2026,
+  "device": "cpu",
+  "data_dir": "/personal_fast_storage/privacy_computing/Privacy-computing/data",
+  "output_dir": "/personal_fast_storage/privacy_computing/Privacy-computing/results/cnn_control",
+  "run_id": "e099779f89",
+  "started_at_utc": "2026-12-24T02:37:45.621780+00:00"
+}
