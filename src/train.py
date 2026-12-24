@@ -31,22 +31,20 @@ DATASET_INFO = {
 def load_dataset(name: str, root: Path):
     root.mkdir(parents=True, exist_ok=True)
     if name == "mnist":
-        train = MNIST(str(root), train=True, download=True)
-        test = MNIST(str(root), train=False, download=True)
+        train = MNIST(str(root), train=True, download=False)
+        test = MNIST(str(root), train=False, download=False)
         train_images = train.data.numpy()
         test_images = test.data.numpy()
         channels = 1
     elif name == "cifar10":
-        CIFAR10.url = "https://data.brainchip.com/dataset-mirror/cifar10/cifar-10-python.tar.gz"
-        train = CIFAR10(str(root), train=True, download=True)
-        test = CIFAR10(str(root), train=False, download=True)
+        train = CIFAR10(str(root), train=True, download=False)
+        test = CIFAR10(str(root), train=False, download=False)
         train_images = train.data
         test_images = test.data
         channels = 3
     elif name == "cifar100":
-        CIFAR100.url = "https://data.brainchip.com/dataset-mirror/cifar100/cifar-100-python.tar.gz"
-        train = CIFAR100(str(root), train=True, download=True)
-        test = CIFAR100(str(root), train=False, download=True)
+        train = CIFAR100(str(root), train=True, download=False)
+        test = CIFAR100(str(root), train=False, download=False)
         train_images = train.data
         test_images = test.data
         channels = 3
@@ -61,6 +59,8 @@ def load_dataset(name: str, root: Path):
 def partition_indices(sample_count: int, client_count: int, seed: int):
     if client_count < 2:
         raise ValueError("at least two clients are required")
+    if client_count > sample_count:
+        raise ValueError("each client must receive at least one example")
     indices = np.random.default_rng(seed).permutation(sample_count)
     return [part.astype(np.int64) for part in np.array_split(indices, client_count)]
 
@@ -248,6 +248,8 @@ def run(args):
         raise ValueError("clip norm must be positive")
     if args.method != "fedavg" and (args.epsilon <= 0 or not 0 < args.delta < 1):
         raise ValueError("DP runs require epsilon > 0 and delta in (0, 1)")
+    if args.method != "fedavg" and not 0 < args.epsilon / args.rounds <= 1:
+        raise ValueError("classic Gaussian calibration requires 0 < epsilon / rounds <= 1")
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
@@ -319,12 +321,12 @@ def run(args):
                 "test_examples": len(test_labels),
                 "loss": test_loss,
                 "accuracy": test_accuracy,
-                "epsilon_per_round": 0.0 if args.method == "fedavg" else args.epsilon / args.rounds,
-                "delta_per_round": 0.0 if args.method == "fedavg" else args.delta / args.rounds,
-                "epsilon_cumulative": 0.0 if args.method == "fedavg" else args.epsilon * (round_index + 1) / args.rounds,
-                "delta_cumulative": 0.0 if args.method == "fedavg" else args.delta * (round_index + 1) / args.rounds,
-                "epsilon_total": 0.0 if args.method == "fedavg" else args.epsilon,
-                "delta_total": 0.0 if args.method == "fedavg" else args.delta,
+                "epsilon_per_round": None if args.method == "fedavg" else args.epsilon / args.rounds,
+                "delta_per_round": None if args.method == "fedavg" else args.delta / args.rounds,
+                "epsilon_cumulative": None if args.method == "fedavg" else args.epsilon * (round_index + 1) / args.rounds,
+                "delta_cumulative": None if args.method == "fedavg" else args.delta * (round_index + 1) / args.rounds,
+                "epsilon_total": None if args.method == "fedavg" else args.epsilon,
+                "delta_total": None if args.method == "fedavg" else args.delta,
                 "clip_norm": args.clip_norm,
                 "round_seconds": elapsed,
                 "device": args.device,
@@ -344,12 +346,12 @@ def parse_args():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=DATASET_INFO, required=True)
     parser.add_argument("--method", choices=("fedavg", "global_dp", "local_dp"), required=True)
-    parser.add_argument("--clients", type=int, default=5)
-    parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--clients", type=int, default=10)
+    parser.add_argument("--rounds", type=int, default=10)
     parser.add_argument("--local-epochs", type=int, default=1)
     parser.add_argument("--batch-size", type=int, default=256)
-    parser.add_argument("--learning-rate", type=float, default=0.01)
-    parser.add_argument("--clip-norm", type=float, default=1e-4)
+    parser.add_argument("--learning-rate", type=float, default=0.03)
+    parser.add_argument("--clip-norm", type=float, default=0.002)
     parser.add_argument("--epsilon", type=float, default=5.0)
     parser.add_argument("--delta", type=float, default=1e-5)
     parser.add_argument("--seed", type=int, default=2026)

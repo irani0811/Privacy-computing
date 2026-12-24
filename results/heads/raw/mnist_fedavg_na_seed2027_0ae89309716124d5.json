@@ -1,0 +1,56 @@
+{
+  "run_id": "0ae89309716124d5",
+  "config": {
+    "dataset": "mnist",
+    "method": "fedavg",
+    "epsilon": null,
+    "delta": null,
+    "seed": 2027,
+    "clients": 1000,
+    "pyus": 10,
+    "rounds": 12,
+    "epochs": 2,
+    "lr": 4.0,
+    "clip": 0.75,
+    "protection_unit": "fixed_shard",
+    "participation": 1,
+    "model": "zero_init_linear_no_bias",
+    "batch_size": 60,
+    "accelerator": "cpu",
+    "versions": {
+      "secretflow": "1.12.0b0",
+      "numpy": "1.23.5",
+      "ray": "2.42.0",
+      "scipy": "1.15.3",
+      "python": "3.10.12"
+    },
+    "sources": {
+      "head.py": "ee775a337d30ffc44ae6d3f4c0a57f8574aa3290aa9d67ad0a4c9f0c50db58b3",
+      "train_head.py": "8c50feeb27347cf256ced6e522fbafdb864497d4057233d13744c7d71b6cc921",
+      "features.py": "38b49180f5e9d77cae64b8619340a48ef6a27af4ac0947f666ceee2461f9642c"
+    },
+    "cache": {
+      "dataset": "mnist",
+      "encoder": "ResNet18_IMAGENET1K_V1",
+      "weights_sha256": "f37072fd47e89c5e827621c5baffa7500819f7896bbacec160b1a16c560e07ec",
+      "features_sha256": "5919ec5adabcc73c37235fe7952795815248fea20e90ece240392bbba2b2ad57",
+      "preprocessing": "bilinear224_imagenet_sqrt_center_per_image_l2",
+      "batch": 256,
+      "torch": "2.10.0+cu129",
+      "torchvision": "0.25.0+cu129",
+      "device": "cuda",
+      "hardware": "NVIDIA A100-SXM4-80GB"
+    }
+  },
+  "started_at_utc": "2026-12-24T02:31:54.872236+00:00",
+  "mechanism": {
+    "accountant": "none",
+    "rho_step": null,
+    "sensitivity": null,
+    "multiplier": null,
+    "noise_std": null,
+    "aggregate_std": null
+  },
+  "csv_sha256": "820097fb7666ca8cebd2dfa7d3912c1974d768f0cdf0ad85e5a1fd9f2b36fa81",
+  "checkpoint_sha256": "0a2a36f1a67ff5029dcfa4c4126d7ea6080c013d3bfc794dcdabb5a69ccce1ba"
+}

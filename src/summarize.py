@@ -3,6 +3,7 @@
 import argparse
 import csv
 import statistics
+import json
 from pathlib import Path
 
 import matplotlib
@@ -15,8 +16,26 @@ def read_runs(input_dir: Path):
     rows = []
     for path in sorted(input_dir.glob("*.csv")):
         with path.open(newline="", encoding="utf-8") as stream:
-            rows.extend(csv.DictReader(stream))
+            config_path = path.with_suffix(".json")
+            if not config_path.exists():
+                raise ValueError(f"missing configuration: {config_path}")
+            cfg = json.loads(config_path.read_text(encoding="utf-8"))
+            if "config" in cfg:
+                raise ValueError("use summarize_head.py for the frozen feature experiment")
+            signature = {k: v for k, v in cfg.items() if k not in
+                         ("seed", "run_id", "started_at_utc", "data_dir", "output_dir", "dataset", "method")}
+            for row in csv.DictReader(stream):
+                if any(row[k] != str(cfg[k]) for k in ("seed", "dataset", "method", "run_id", "clients")) or int(row["configured_rounds"]) != cfg["rounds"]:
+                    raise ValueError(f"CSV/JSON mismatch in {path}")
+                row["_signature"] = json.dumps(signature, sort_keys=True)
+                rows.append(row)
     return rows
+
+
+def complete(rows, rounds):
+    return (rounds > 0 and len(rows) == rounds and
+            all(int(r["configured_rounds"]) == rounds for r in rows) and
+            sorted(int(r["round"]) for r in rows) == list(range(1, rounds + 1)))
 
 
 def summarize(rows, output_dir: Path):
@@ -30,15 +49,18 @@ def summarize(rows, output_dir: Path):
         grouped.setdefault(key, []).append(row)
 
     latest_run_ids = {}
+    signatures = set()
     for key, run_rows in grouped.items():
         dataset, method, seed, run_id = key
         started = run_rows[0].get("started_at_utc", "")
         if not started:
             continue
         expected_rounds = int(run_rows[0]["configured_rounds"])
-        completed_rounds = {int(row["round"]) for row in run_rows}
-        if len(completed_rounds) != expected_rounds:
+        if not complete(run_rows, expected_rounds):
             continue
+        signatures.add(run_rows[0].get("_signature", tuple(run_rows[0].get(k) for k in ("clients", "clip_norm", "configured_rounds"))))
+        if len(signatures) > 1:
+            raise ValueError("mixed experiment settings: separate output directories required")
         family = (dataset, method, seed)
         previous = latest_run_ids.get(family)
         if previous is None or started > previous[0]:
@@ -49,11 +71,7 @@ def summarize(rows, output_dir: Path):
     for (dataset, method, seed, run_id), run_rows in sorted(grouped.items()):
         if not run_rows[0].get("started_at_utc"):
             continue
-        if latest_run_ids[(dataset, method, seed)][1] != run_id:
-            continue
-        expected_rounds = int(run_rows[0]["configured_rounds"])
-        completed_rounds = {int(row["round"]) for row in run_rows}
-        if len(completed_rounds) != expected_rounds:
+        if latest_run_ids.get((dataset, method, seed), (None, None))[1] != run_id:
             continue
         final = max(run_rows, key=lambda item: int(item["round"]))
         final_rows.append({
@@ -91,11 +109,11 @@ def summarize(rows, output_dir: Path):
             "method": method,
             "runs": len(method_rows),
             "final_accuracy_mean": statistics.mean(accuracies),
-            "final_accuracy_stdev": statistics.stdev(accuracies) if len(accuracies) > 1 else 0.0,
+            "final_accuracy_stdev": statistics.stdev(accuracies) if len(accuracies) > 1 else None,
             "final_loss_mean": statistics.mean(losses),
-            "final_loss_stdev": statistics.stdev(losses) if len(losses) > 1 else 0.0,
+            "final_loss_stdev": statistics.stdev(losses) if len(losses) > 1 else None,
             "total_seconds_mean": statistics.mean(durations),
-            "total_seconds_stdev": statistics.stdev(durations) if len(durations) > 1 else 0.0,
+            "total_seconds_stdev": statistics.stdev(durations) if len(durations) > 1 else None,
         })
     with (tables_dir / "aggregate_metrics.csv").open("w", newline="", encoding="utf-8") as stream:
         writer = csv.DictWriter(stream, fieldnames=list(aggregate_rows[0].keys()))
